@@ -194,16 +194,30 @@ offline weather):
 | SCD2 after 8 days | 341 customer versions, 37 customers with address history |
 | Quarantine | 35 lines (missing store_id / quantity) |
 | Forced critical failure (prices set to -1) | `validate_raw` failed, `load`/dbt never ran, 0 rows reached DuckDB, alert written |
-| `pytest` | 12 passed |
+| `pytest` | 15 passed |
 | `dbt build` | 49 passed (models, snapshot, tests) |
 
-**In GitHub Actions** (free for public repos, no cloud resources):
+**In GitHub Actions with the real Docker stack and live Open-Meteo weather**
+([`e2e.yml`](.github/workflows/e2e.yml), free for public repos, no cloud resources):
 
-- [`ci.yml`](.github/workflows/ci.yml): ruff, sqlfluff, pytest, a 3-day sample run (extract →
-  GE raw → load → dbt build → GE marts), and a rerun that must produce identical counts.
-- [`e2e.yml`](.github/workflows/e2e.yml): the real Docker stack. `make up`, a 7-day backfill,
-  a daily run with **live Open-Meteo weather**, a rerun with a duplicate check, `make test`,
-  screenshots, `make down`.
+| Step | Result |
+|---|---|
+| `make up` (Postgres + Airflow + dashboard) | healthy after ~2.5 min |
+| `make backfill` 2026-11-29 → 2026-12-05 | 7 × success |
+| `make run-day DATE=2026-12-06` | success |
+| Rerun of 2026-12-06 | `make stats` identical before/after: raw 3,380 rows, `fct_sales` 3,247 rows, **0 duplicate lines**, watermark 2026-12-06 |
+| SCD2 / quarantine | 32 customers with address history, 37 quarantined lines |
+| Weather | `open-meteo` (real data) |
+| `make test` | 15 passed; dbt build 49 passed |
+| `logs/alerts.log` | empty |
+
+The first end-to-end run failed: Open-Meteo timed out on all 3 Airflow attempts for one
+day. Retries and the failure alert worked as designed (`FAILED ... task=extract try=3` in
+`logs/alerts.log`). The fix was one API request for all 5 cities plus HTTP retries with
+exponential backoff. That also cut the backfill from 15 to 4 minutes.
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every push: ruff, sqlfluff, pytest, a 3-day sample
+run (extract → GE raw → load → dbt build → GE marts) and a rerun that must produce identical counts.
 
 ## Project layout
 
