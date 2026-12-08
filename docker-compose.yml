@@ -1,0 +1,25 @@
+# The whole stack, locally: `make up` (or `docker compose up -d --build`).
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/airflow.Dockerfile
+    command: standalone  # api-server + scheduler + dag-processor, SQLite metadata DB
+    user: "${AIRFLOW_UID:-50000}:0"
+    working_dir: /opt/project
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/airflow/dags
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"  # nothing runs until you ask
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"  # local only: no login
+      PROJECT_DIR: /opt/project
+      WEATHER_MODE: ${WEATHER_MODE:-live}
+    volumes:
+      - .:/opt/project
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      retries: 30
+
