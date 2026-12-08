@@ -61,6 +61,7 @@ with DAG(
     extract = BashOperator(
         task_id="extract",
         bash_command=f"{PYTHON} -m pipeline.cli extract --date {{{{ ds }}}}",
+        retry_delay=timedelta(minutes=2),  # give a slow weather API time to recover
     )
     validate_raw = BashOperator(
         task_id="validate_raw",
