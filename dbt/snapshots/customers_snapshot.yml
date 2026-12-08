@@ -1,0 +1,12 @@
+snapshots:
+  - name: customers_snapshot
+    description: >
+      SCD Type 2 history of customers. When a customer's updated_at moves forward
+      (e.g. they changed address), the old row is closed (dbt_valid_to is set) and a new
+      row is inserted.
+    relation: ref('stg_customers')
+    config:
+      schema: snapshots
+      unique_key: customer_id
+      strategy: timestamp
+      updated_at: updated_at

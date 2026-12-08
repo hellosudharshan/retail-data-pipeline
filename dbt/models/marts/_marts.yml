@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: fct_sales
+    description: Sales fact, grain = one valid order line.
+    columns:
+      - name: order_line_id
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_sk
+        description: Customer version valid at order time ('-1' = guest / unknown).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_sk
+      - name: product_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: store_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: quantity
+        tests: [not_null]
+
+  - name: dim_customer
+    description: SCD Type 2 customer dimension (one row per customer version).
+    columns:
+      - name: customer_sk
+        tests: [unique, not_null]
+      - name: city
+        tests:
+          - accepted_values:
+              arguments:
+                values: [Chennai, Bengaluru, Mumbai, Delhi, Kolkata]
+
+  - name: dim_product
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: category
+        tests:
+          - accepted_values:
+              arguments:
+                values: [Beverages, Snacks, Dairy, Personal Care, Household]
+
+  - name: dim_store
+    columns:
+      - name: store_id
+        tests: [unique, not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+
+  - name: agg_city_daily_sales_weather
+    description: Revenue per city and day with the weather (dashboard source).
+
+  - name: quarantine_order_lines
+    description: Order lines that failed a business rule, with the reason.
+    columns:
+      - name: reject_reason
+        tests: [not_null]

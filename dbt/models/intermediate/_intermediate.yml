@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: int_order_lines_checked
+    description: Order lines with revenue and a reject_reason (null when the line is valid).
+    columns:
+      - name: reject_reason
+        tests:
+          - accepted_values:
+              arguments:
+                values: [missing_store_id, missing_quantity, non_positive_quantity, unknown_product]
