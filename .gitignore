@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local config
+.env
+
+# Generated data (recreated by the pipeline)
+data/*
+!data/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# dbt / Great Expectations artifacts
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+gx/
+
+# Editor folders
+.idea/
+.vscode/

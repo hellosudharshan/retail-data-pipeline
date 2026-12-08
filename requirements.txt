@@ -1,0 +1,12 @@
+# Pipeline environment: ingestion, dbt, data quality, tests and lint.
+# (Airflow and Streamlit have their own pinned environments - see docker/.)
+duckdb==2.0.1
+pandas==3.1.2
+pyarrow==26.0.1
+requests==2.34.2
+dbt-core==1.12.8
+dbt-duckdb==1.11.1
+great-expectations==1.25.0
+pytest==9.2.0
+ruff==0.17.6
+sqlfluff==4.6.0
