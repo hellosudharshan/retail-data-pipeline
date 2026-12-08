@@ -23,3 +23,12 @@ services:
       interval: 10s
       retries: 30
 
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/dashboard.Dockerfile
+    user: "${AIRFLOW_UID:-50000}:0"
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/opt/project

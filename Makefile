@@ -14,6 +14,7 @@ up: .env
 	@echo "Waiting for Airflow to be healthy..."
 	@until curl -sf http://localhost:8080/api/v2/monitor/health > /dev/null; do sleep 5; done
 	@echo "Airflow:   http://localhost:8080"
+	@echo "Dashboard: http://localhost:8501"
 
 # make run-day DATE=2026-11-30   -> runs the whole DAG for that day
 run-day:
