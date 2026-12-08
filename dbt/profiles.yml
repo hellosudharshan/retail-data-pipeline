@@ -1,0 +1,8 @@
+retail:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # dbt is always run from the repo root, so this is ./data/warehouse.duckdb
+      path: "{{ env_var('DATA_DIR', 'data') }}/warehouse.duckdb"
+      threads: 1

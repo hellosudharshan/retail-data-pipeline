@@ -1,0 +1,26 @@
+name: retail
+version: "1.0.0"
+profile: retail
+
+flags:
+  send_anonymous_usage_stats: false
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+models:
+  retail:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+    quarantine:
+      +materialized: table
+      +schema: quarantine

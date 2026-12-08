@@ -1,6 +1,6 @@
 """Daily retail pipeline.
 
-    extract -> load
+    extract -> load -> dbt_build
 
 extract lands Parquet for the day (and any missed days, using the watermark) and
 passes the list of days to the next tasks via XCom.
@@ -64,5 +64,9 @@ with DAG(
         task_id="load",
         bash_command=f"{PYTHON} -m pipeline.cli load --dates {days}",
     )
+    dbt_build = BashOperator(
+        task_id="dbt_build",
+        bash_command=f"{DBT} build --project-dir dbt --profiles-dir dbt",
+    )
 
-    extract >> load
+    extract >> load >> dbt_build

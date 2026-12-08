@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: Order lines, cleaned and de-duplicated. Late-arriving lines are flagged.
+    columns:
+      - name: order_line_id
+        tests: [unique, not_null]
+      - name: order_ts
+        tests: [not_null]
+      - name: is_late_arriving
+        description: True when the line arrived in a later day's file than its order date.
+
+  - name: stg_customers
+    description: Latest version of each customer.
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: city
+        tests:
+          - accepted_values:
+              arguments:
+                values: [Chennai, Bengaluru, Mumbai, Delhi, Kolkata]
+
+  - name: stg_products
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+
+  - name: stg_stores
+    columns:
+      - name: store_id
+        tests: [unique, not_null]
+
+  - name: stg_weather
+    columns:
+      - name: weather_source
+        tests:
+          - accepted_values:
+              arguments:
+                values: [open-meteo, offline-synthetic]

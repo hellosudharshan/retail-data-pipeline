@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Tables loaded by pipeline/ingest.py. One partition per _ingested_date.
+    schema: raw
+    tables:
+      - name: orders
+        description: Order lines as exported by the retail source, including its data problems.
+      - name: customers
+        description: Full copy of all customers on each day.
+      - name: products
+      - name: stores
+      - name: weather
+        description: Daily weather per store city from Open-Meteo.
