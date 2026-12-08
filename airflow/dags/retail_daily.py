@@ -1,16 +1,18 @@
 """Daily retail pipeline.
 
-    extract -> load -> dbt_build
+    extract -> validate_raw -> load -> dbt_build -> validate_marts
 
 extract lands Parquet for the day (and any missed days, using the watermark) and
-passes the list of days to the next tasks via XCom.
+passes the list of days to the next tasks via XCom. validate_raw is the gate: if a
+critical check fails, nothing is loaded into DuckDB and the run stops.
 
 Airflow only orchestrates. Each task runs a command in the pipeline's own Python
-environment (the pipeline's tools and Airflow have conflicting dependencies, so
+environment (dbt, Great Expectations and Airflow have conflicting dependencies, so
 they are kept apart).
 
 - Schedule: daily. catchup=False; past days are loaded with `make backfill`.
-- Retries: 2 (network / file-lock hiccups).
+- Retries: 2 for extract, load and dbt (network / file-lock hiccups). 0 for data quality
+  checks, because bad data does not fix itself by retrying.
 - Alerts: when a task finally fails, a line is written to logs/alerts.log.
 """
 
@@ -60,6 +62,11 @@ with DAG(
         task_id="extract",
         bash_command=f"{PYTHON} -m pipeline.cli extract --date {{{{ ds }}}}",
     )
+    validate_raw = BashOperator(
+        task_id="validate_raw",
+        bash_command=f"{PYTHON} -m pipeline.quality raw --dates {days}",
+        retries=0,
+    )
     load = BashOperator(
         task_id="load",
         bash_command=f"{PYTHON} -m pipeline.cli load --dates {days}",
@@ -68,5 +75,10 @@ with DAG(
         task_id="dbt_build",
         bash_command=f"{DBT} build --project-dir dbt --profiles-dir dbt",
     )
+    validate_marts = BashOperator(
+        task_id="validate_marts",
+        bash_command=f"{PYTHON} -m pipeline.quality marts",
+        retries=0,
+    )
 
-    extract >> load >> dbt_build
+    extract >> validate_raw >> load >> dbt_build >> validate_marts
