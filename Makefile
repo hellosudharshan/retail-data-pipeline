@@ -3,7 +3,7 @@ COMPOSE = docker compose
 AIRFLOW = $(COMPOSE) exec -T airflow
 PY = /opt/pipeline-venv/bin/python
 
-.PHONY: up run-day backfill test down logs
+.PHONY: up run-day backfill test stats down logs
 
 .env:
 	cp .env.example .env
@@ -31,6 +31,9 @@ backfill:
 
 test:
 	$(AIRFLOW) /opt/pipeline-venv/bin/pytest -q
+
+stats:
+	$(AIRFLOW) $(PY) -m pipeline.cli stats
 
 logs:
 	$(COMPOSE) logs --tail=100 airflow

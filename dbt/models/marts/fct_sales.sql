@@ -12,10 +12,11 @@
 
 with lines as (
     select * from {{ ref('int_order_lines_checked') }}
-    where reject_reason is null
-    {% if is_incremental() %}
-        and _loaded_at > (select max(_loaded_at) from {{ this }})
-    {% endif %}
+    where
+        reject_reason is null
+        {% if is_incremental() %}
+            and _loaded_at > (select max(fct._loaded_at) from {{ this }} as fct)
+        {% endif %}
 )
 
 select

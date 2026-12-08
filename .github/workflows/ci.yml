@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      WEATHER_MODE: offline  # CI must not depend on an external API
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Lint Python (ruff)
+        run: ruff check .
+      - name: Lint SQL (sqlfluff)
+        run: sqlfluff lint dbt
+      - name: Unit tests (pytest)
+        run: pytest -q
+
+      - name: Pipeline on a 3-day sample (extract -> GE raw -> load -> dbt build -> GE marts)
+        run: |
+          for day in 2026-11-28 2026-11-29 2026-11-30; do
+            echo "=== $day ==="
+            days=$(python -m pipeline.cli extract --date "$day" | tail -1)
+            python -m pipeline.quality raw --dates "$days" > /dev/null
+            python -m pipeline.cli load --dates "$days" > /dev/null
+            dbt build --project-dir dbt --profiles-dir dbt
+            python -m pipeline.quality marts > /dev/null
+          done
+          python -m pipeline.cli stats
+
+      - name: Rerun the last day - must not create duplicates
+        run: |
+          python -m pipeline.cli stats > before.json
+          python -m pipeline.cli ingest --date 2026-11-30 > /dev/null
+          dbt build --project-dir dbt --profiles-dir dbt --quiet
+          python -m pipeline.cli stats > after.json
+          diff before.json after.json && echo "rerun is idempotent"
+
+      - name: dbt docs
+        run: dbt docs generate --project-dir dbt --profiles-dir dbt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: data/quality

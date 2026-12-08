@@ -1,0 +1,18 @@
+[sqlfluff]
+dialect = duckdb
+templater = jinja
+max_line_length = 100
+# dbt models are SELECT statements; these rules fight common dbt style
+exclude_rules = structure.column_order
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower

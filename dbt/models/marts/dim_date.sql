@@ -7,8 +7,8 @@ with days as (
 select
     calendar_date as date_key,
     calendar_date,
-    year(calendar_date) as year,
-    month(calendar_date) as month,
+    year(calendar_date) as year_number,
+    month(calendar_date) as month_number,
     monthname(calendar_date) as month_name,
     day(calendar_date) as day_of_month,
     dayname(calendar_date) as day_name,

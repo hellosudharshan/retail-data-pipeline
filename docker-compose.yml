@@ -1,15 +1,33 @@
 # The whole stack, locally: `make up` (or `docker compose up -d --build`).
 services:
+  postgres:  # Airflow's own metadata database (not the retail data)
+    image: postgres:17
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airflow}
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+
   airflow:
     build:
       context: .
       dockerfile: docker/airflow.Dockerfile
-    command: standalone  # api-server + scheduler + dag-processor, SQLite metadata DB
+    command: standalone  # api-server + scheduler + dag-processor in one container
     user: "${AIRFLOW_UID:-50000}:0"
     working_dir: /opt/project
     ports:
       - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${POSTGRES_PASSWORD:-airflow}@postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_FOLDER: /opt/project/airflow/dags
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"  # nothing runs until you ask
@@ -32,3 +50,6 @@ services:
       - "8501:8501"
     volumes:
       - .:/opt/project
+
+volumes:
+  airflow-db:

@@ -6,4 +6,4 @@ inner join {{ ref('dim_customer') }} as b
         a.customer_id = b.customer_id
         and a.customer_sk != b.customer_sk
         and a.valid_from < b.valid_to
-        and b.valid_from < a.valid_to
+        and a.valid_to > b.valid_from

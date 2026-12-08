@@ -1,7 +1,12 @@
+-- Reference data is a full copy every day: keep the latest day's copy.
+with source as (
+    select * from {{ source('raw', 'products') }}
+)
+
 select
-    product_id,
-    product_name,
-    category,
-    unit_price
-from {{ source('raw', 'products') }}
-where _ingested_date = (select max(_ingested_date) from {{ source('raw', 'products') }})
+    source.product_id,
+    source.product_name,
+    source.category,
+    source.unit_price
+from source
+where source._ingested_date = (select max(latest._ingested_date) from source as latest)

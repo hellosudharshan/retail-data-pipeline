@@ -4,6 +4,7 @@
     python -m pipeline.cli load --dates 2026-11-29,2026-11-30
     python -m pipeline.cli ingest --date 2026-11-30    # extract + load, no validation
     python -m pipeline.cli dates --start 2026-11-23 --end 2026-11-29
+    python -m pipeline.cli stats                       # row counts, duplicates, watermark
 """
 
 import argparse
@@ -26,6 +27,7 @@ def main(argv=None):
     p_dates = sub.add_parser("dates", help="list the days of a backfill range")
     p_dates.add_argument("--start", required=True, type=date.fromisoformat)
     p_dates.add_argument("--end", required=True, type=date.fromisoformat)
+    sub.add_parser("stats", help="row counts used to prove reruns create no duplicates")
     args = parser.parse_args(argv)
 
     if args.command == "extract":
@@ -38,6 +40,33 @@ def main(argv=None):
         print(json.dumps(ingest.run(args.date), indent=2))
     elif args.command == "dates":
         print("\n".join(d.isoformat() for d in ingest.date_range(args.start, args.end)))
+    elif args.command == "stats":
+        print(json.dumps(stats(), indent=2, default=str))
+
+
+def stats() -> dict:
+    con = ingest.connect()
+    try:
+        def one(sql):
+            return con.execute(sql).fetchone()[0]
+
+        return {
+            "days_loaded": one("SELECT count(DISTINCT _ingested_date) FROM raw.orders"),
+            "raw_order_rows": one("SELECT count(*) FROM raw.orders"),
+            "fct_sales_rows": one("SELECT count(*) FROM marts.fct_sales"),
+            "fct_sales_duplicate_lines": one(
+                "SELECT count(*) - count(DISTINCT order_line_id) FROM marts.fct_sales"),
+            "quarantined_lines": one("SELECT count(*) FROM quarantine.quarantine_order_lines"),
+            "customer_versions": one("SELECT count(*) FROM marts.dim_customer"),
+            "customers_with_history": one(
+                "SELECT count(*) FROM (SELECT customer_id FROM marts.dim_customer "
+                "GROUP BY 1 HAVING count(*) > 1)"),
+            "weather_sources": one(
+                "SELECT string_agg(DISTINCT weather_source, ',') FROM staging.stg_weather"),
+            "watermark": one("SELECT last_loaded_date FROM raw._watermark"),
+        }
+    finally:
+        con.close()
 
 
 if __name__ == "__main__":
